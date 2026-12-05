@@ -43,6 +43,7 @@ namespace GHelper.AnimeMatrix
         }
 
         private NetworkInterface[] adapters = Array.Empty<NetworkInterface>();
+        private string[] adapterIds = Array.Empty<string>();
         private long adaptersRefreshed;
 
         private double ReadNetwork()
@@ -58,7 +59,12 @@ namespace GHelper.AnimeMatrix
                         && n.NetworkInterfaceType is not (NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel))
                     .ToArray();
                 adaptersRefreshed = now;
-                lastBytes = -1; // adapter set may have changed: start a fresh baseline
+                var newIds = adapters.Select(n => n.Id).OrderBy(id => id).ToArray();
+                if (!newIds.SequenceEqual(adapterIds))
+                {
+                    adapterIds = newIds;
+                    lastBytes = -1; // adapter set changed: start a fresh baseline
+                }
             }
 
             long bytes = 0;
@@ -66,7 +72,7 @@ namespace GHelper.AnimeMatrix
             {
                 try
                 {
-                    var stats = nic.GetIPv4Statistics();
+                    var stats = nic.GetIPStatistics();
                     bytes += stats.BytesReceived + stats.BytesSent;
                 }
                 catch (Exception) { }

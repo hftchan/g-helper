@@ -61,6 +61,15 @@ try {
     # Stable install folder (the autostart task should point here)
     $install = Join-Path $env:LOCALAPPDATA 'Programs\GHelper'
     New-Item -ItemType Directory -Force $install | Out-Null
+
+    if ($wasRunning) {
+        Get-Process GHelper -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+        for ($i = 0; $i -lt 25; $i++) {
+            if (-not (Get-Process GHelper -ErrorAction SilentlyContinue)) { break }
+            Start-Sleep -Milliseconds 200
+        }
+    }
+
     Copy-Item (Join-Path $publish 'GHelper.exe'), (Join-Path $publish 'GHelper.dll.config') $install -Force
     Log "installed to $install"
 

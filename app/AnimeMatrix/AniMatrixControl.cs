@@ -97,6 +97,7 @@ namespace GHelper.AnimeMatrix
             int inteval = AppConfig.Get("matrix_interval", 0);
 
             StopAudio();
+            metricTimer?.Stop();
 
             Task.Run(() =>
             {
