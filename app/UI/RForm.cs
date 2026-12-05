@@ -61,7 +61,8 @@ namespace GHelper.UI
             try
             {
                 // Stored as 0xAABBGGRR
-                if (Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\DWM")?.GetValue("AccentColor") is int abgr)
+                using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\DWM");
+                if (key?.GetValue("AccentColor") is int abgr)
                     colorStandard = Color.FromArgb(255, abgr & 0xFF, (abgr >> 8) & 0xFF, (abgr >> 16) & 0xFF);
             }
             catch (Exception ex)
