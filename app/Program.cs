@@ -266,9 +266,11 @@ namespace GHelper
             switch (e.Category)
             {
                 case UserPreferenceCategory.General:
+                case UserPreferenceCategory.Color:
                     if (!settingsForm.InitTheme()) return;
 
                     Debug.WriteLine("Theme Changed");
+                    settingsForm.ApplyAccent();
                     settingsForm.InitContextMenuTheme();
                     settingsForm.VisualiseIcon(true);
                     settingsForm.VisualiseFnLock();

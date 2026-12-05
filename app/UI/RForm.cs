@@ -51,19 +51,31 @@ namespace GHelper.UI
         }
         public static readonly Color defaultStandard = Color.FromArgb(255, 58, 174, 239);
 
-        // Highlight colour follows the Windows accent colour (Settings > Personalisation > Colours).
-        // Set "windows_accent": 0 in config.json to keep the built-in blue.
+        // Highlight colour: custom "ui_accent_color" (ARGB int) takes precedence;
+        // otherwise follows Windows Personalisation > Colours when "windows_accent" is not 0.
         public static void RefreshAccent()
         {
             colorStandard = defaultStandard;
+
+            int custom = AppConfig.Get("ui_accent_color", 0);
+            if (custom != 0)
+            {
+                colorStandard = Color.FromArgb(255, Color.FromArgb(custom));
+                return;
+            }
+
             if (!AppConfig.IsNotFalse("windows_accent")) return;
 
             try
             {
                 // Stored as 0xAABBGGRR
                 using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\DWM");
-                if (key?.GetValue("AccentColor") is int abgr)
-                    colorStandard = Color.FromArgb(255, abgr & 0xFF, (abgr >> 8) & 0xFF, (abgr >> 16) & 0xFF);
+                var val = key?.GetValue("AccentColor");
+                if (val is not null)
+                {
+                    uint abgr = unchecked((uint)Convert.ToInt32(val));
+                    colorStandard = Color.FromArgb(255, (int)(abgr & 0xFF), (int)((abgr >> 8) & 0xFF), (int)((abgr >> 16) & 0xFF));
+                }
             }
             catch (Exception ex)
             {
@@ -133,12 +145,14 @@ namespace GHelper.UI
         public bool InitTheme(bool setDPI = false)
         {
             bool newDarkTheme = IsDarkTheme();
-            bool changed = darkTheme != newDarkTheme;
+            bool darkChanged = darkTheme != newDarkTheme;
+            Color oldAccent = colorStandard;
             bool firstInit = !themeInitialized;
             darkTheme = newDarkTheme;
             themeInitialized = true;
 
             InitColors(darkTheme);
+            bool changed = darkChanged || colorStandard != oldAccent;
 
             if (setDPI)
                 ControlHelper.Resize(this);
@@ -149,7 +163,7 @@ namespace GHelper.UI
                 SetPreferredAppMode(darkTheme ? 1 : 0); 
                 SetWindowTheme(Handle, darkTheme ? "DarkMode_Explorer" : "Explorer", null);
                 ControlHelper.Adjust(this, changed);
-                this.Invalidate();
+                this.Invalidate(true);
             }
 
 
