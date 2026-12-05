@@ -24,6 +24,8 @@ namespace GHelper.AnimeMatrix
 
         System.Timers.Timer matrixTimer = default!;
         System.Timers.Timer slashTimer = default!;
+        System.Timers.Timer metricTimer = default!;
+        private readonly SlashMetricSampler metricSampler = new();
 
         public AnimeMatrixDevice? deviceMatrix;
         public SlashDevice? deviceSlash;
@@ -146,6 +148,14 @@ namespace GHelper.AnimeMatrix
                             slashMode = (SlashMode)running;
                             Logger.WriteLine("Slash: Audio");
                             SetAudio();
+                            break;
+                        case SlashMode.MetricCpu:
+                        case SlashMode.MetricRam:
+                        case SlashMode.MetricNetwork:
+                            Logger.WriteLine("Slash: Meter " + (SlashMode)running);
+                            deviceSlash.SetEmpty();
+                            SlashMetric_start();
+                            SlashMetric_tick();
                             break;
                         case SlashMode.Dark:
                             deviceSlash.Init();
@@ -377,6 +387,47 @@ namespace GHelper.AnimeMatrix
             deviceSlash.SetBatteryPattern(AppConfig.Get("matrix_brightness", 0));
         }
 
+        private void SlashMetric_start()
+        {
+            // 1 s refresh: one HID write per tick
+            if (metricTimer == default(System.Timers.Timer))
+            {
+                metricTimer = new System.Timers.Timer(1000);
+                metricTimer.Elapsed += SlashMetric_elapsed;
+                metricTimer.AutoReset = true;
+            }
+            metricTimer.Start();
+        }
+
+        private void SlashMetric_elapsed(object? sender, ElapsedEventArgs e)
+        {
+            try { SlashMetric_tick(); }
+            catch (Exception ex) { Logger.WriteLine(ex.Message); }
+        }
+
+        private void SlashMetric_tick()
+        {
+            if (deviceSlash is null) return;
+
+            // stop timer if called but not in a meter mode
+            var mode = (SlashMode)AppConfig.Get("matrix_running", 0);
+            if (mode is not (SlashMode.MetricCpu or SlashMode.MetricRam or SlashMode.MetricNetwork))
+            {
+                metricTimer?.Stop();
+                return;
+            }
+
+            int brightness = AppConfig.Get("matrix_brightness", 0);
+            if (brightness == 0)
+            {
+                // slash is disabled; SetSlash restarts this timer when brightness goes back up
+                metricTimer?.Stop();
+                return;
+            }
+
+            deviceSlash.SetMeter(brightness, metricSampler.Read(mode));
+        }
+
 
         public void Dispose()
         {
@@ -386,6 +437,8 @@ namespace GHelper.AnimeMatrix
             matrixTimer?.Dispose();
             slashTimer?.Stop();
             slashTimer?.Dispose();
+            metricTimer?.Stop();
+            metricTimer?.Dispose();
         }
 
         void StopAudio()
