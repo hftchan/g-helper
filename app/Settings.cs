@@ -944,6 +944,25 @@ namespace GHelper
             menuOverlayGameOnly.Enabled = AppConfig.IsOverlay();
             contextMenuStrip.Items.Add(menuOverlayGameOnly);
 
+            var menuAccentColor = new ToolStripMenuItem("UI Accent Color...");
+            menuAccentColor.Margin = padding;
+            menuAccentColor.Click += (sender, args) => PickAccentColor();
+            contextMenuStrip.Items.Add(menuAccentColor);
+
+            var menuWinAccent = new ToolStripMenuItem("Use Windows Accent");
+            menuWinAccent.Margin = padding;
+            menuWinAccent.Checked = AppConfig.Get("ui_accent_color", 0) == 0 && AppConfig.IsNotFalse("windows_accent");
+            menuWinAccent.Click += (sender, args) =>
+            {
+                AppConfig.Set("ui_accent_color", 0);
+                AppConfig.Set("windows_accent", 1);
+                menuWinAccent.Checked = true;
+                ApplyAccent();
+            };
+            contextMenuStrip.Items.Add(menuWinAccent);
+
+            contextMenuStrip.Items.Add("-");
+
             var quit = new ToolStripMenuItem(Properties.Strings.Quit);
             quit.Click += ButtonQuit_Click;
             quit.Margin = padding;
@@ -968,6 +987,36 @@ namespace GHelper
             }
 
             donateControl?.ApplyTheme();
+        }
+
+        public void PickAccentColor()
+        {
+            RColorPicker colorDlg = new RColorPicker(colorStandard, false);
+            colorDlg.ColorChanged += c =>
+            {
+                AppConfig.Set("ui_accent_color", c.ToArgb());
+                ApplyAccent();
+            };
+            colorDlg.ShowDialog(this);
+        }
+
+        public void ApplyAccent()
+        {
+            RefreshAccent();
+
+            buttonBalanced.BorderColor = colorStandard;
+            buttonStandard.BorderColor = colorStandard;
+            buttonOverlayAlly.BorderColor = colorStandard;
+            labelBacklight.ForeColor = colorStandard;
+
+            VisualiseFnLock();
+            VisualiseBatteryFull();
+            Invalidate(true);
+
+            if (fansForm is not null && !fansForm.IsDisposed) fansForm.Invalidate(true);
+            if (extraForm is not null && !extraForm.IsDisposed) extraForm.Invalidate(true);
+            if (matrixForm is not null && !matrixForm.IsDisposed) matrixForm.Invalidate(true);
+            if (updatesForm is not null && !updatesForm.IsDisposed) updatesForm.Invalidate(true);
         }
 
         private void ButtonXGM_Click(object? sender, EventArgs e)
