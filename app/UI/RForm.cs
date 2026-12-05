@@ -49,9 +49,31 @@ namespace GHelper.UI
                 return parms;
             }
         }
+        public static readonly Color defaultStandard = Color.FromArgb(255, 58, 174, 239);
+
+        // Highlight colour follows the Windows accent colour (Settings > Personalisation > Colours).
+        // Set "windows_accent": 0 in config.json to keep the built-in blue.
+        public static void RefreshAccent()
+        {
+            colorStandard = defaultStandard;
+            if (!AppConfig.IsNotFalse("windows_accent")) return;
+
+            try
+            {
+                // Stored as 0xAABBGGRR
+                if (Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\DWM")?.GetValue("AccentColor") is int abgr)
+                    colorStandard = Color.FromArgb(255, abgr & 0xFF, (abgr >> 8) & 0xFF, (abgr >> 16) & 0xFF);
+            }
+            catch (Exception ex)
+            {
+                Logger.WriteLine("Windows accent read failed: " + ex.Message);
+            }
+        }
+
         public static void InitColors(bool darkTheme)
         {
             flatTheme = AppConfig.GetString("theme")?.ToLower() == "flat";
+            RefreshAccent();
 
             if (darkTheme)
             {
