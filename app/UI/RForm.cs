@@ -162,7 +162,7 @@ namespace GHelper.UI
                 DwmSetWindowAttribute(Handle, 20, new[] { darkTheme ? 1 : 0 }, 4);
                 SetPreferredAppMode(darkTheme ? 1 : 0); 
                 SetWindowTheme(Handle, darkTheme ? "DarkMode_Explorer" : "Explorer", null);
-                ControlHelper.Adjust(this, changed);
+                ControlHelper.Adjust(this, darkChanged);
                 this.Invalidate(true);
             }
 
