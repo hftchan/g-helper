@@ -38,6 +38,16 @@ try {
         }
     }
 
+    # Mirror to your GitHub fork (origin) so it always carries the latest rebased work
+    if (git remote get-url origin 2>$null) {
+        git push origin main --quiet
+        if ($LASTEXITCODE -ne 0) { Log "warning: push of main to origin failed" }
+        if ($branch -ne 'main') {
+            git push --force-with-lease origin $branch --quiet
+            if ($LASTEXITCODE -ne 0) { Log "warning: push of $branch to origin failed" }
+        }
+    }
+
     $after = git rev-parse HEAD
     if ($before -eq $after) { Log "up to date ($($after.Substring(0,8)))"; exit 0 }
     Log "pulled $($before.Substring(0,8)) -> $($after.Substring(0,8)); rebuilding"
