@@ -31,6 +31,9 @@ namespace GHelper.AnimeMatrix
         BatteryLevel,
         Audio,
         Dark,
+        MetricCpu,
+        MetricRam,
+        MetricNetwork,
         AudioSpectrum
     }
 
@@ -84,7 +87,11 @@ namespace GHelper.AnimeMatrix
 
             { SlashMode.BatteryLevel, Properties.Strings.SlashBatteryLevel},
             { SlashMode.Audio, Properties.Strings.MatrixAudio},
-            { SlashMode.Dark, "Dark"}
+            { SlashMode.Dark, "Dark"},
+
+            { SlashMode.MetricCpu, "CPU Meter"},
+            { SlashMode.MetricRam, "RAM Meter"},
+            { SlashMode.MetricNetwork, "Network Meter"}
 
         };
 
@@ -248,7 +255,28 @@ namespace GHelper.AnimeMatrix
 
         public void SetEmpty()
         {
+            lastMeterFrame = null;
             SetCustom(GetPercentagePattern(0, 0));
+        }
+
+        private byte[]? lastMeterFrame;
+
+        // Bar meter: fills from the end of the strip, last lit LED is dimmed for the fractional part
+        public void SetMeter(int brightness, double percent)
+        {
+            byte level = (byte)Math.Clamp(brightness * 85, 0, 255);
+            double leds = Math.Clamp(percent, 0, 100) / 100.0 * Length;
+            int full = (int)Math.Floor(leds);
+
+            byte[] frame = new byte[Length];
+            for (int i = 0; i < full && i < Length; i++) frame[Length - 1 - i] = level;
+            if (full < Length) frame[Length - 1 - full] = (byte)(level * (leds - full));
+
+            // Skip the HID write when the bar hasn't moved (e.g. steady RAM usage)
+            if (lastMeterFrame is not null && lastMeterFrame.AsSpan().SequenceEqual(frame)) return;
+            lastMeterFrame = frame;
+
+            ContinueCustom(frame, null);
         }
 
         public void SetAudioPattern(int brightness, double bass, double treble)
